@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg"
+     viewBox="0 0 64 64">
+
+    <!-- Card -->
+    <rect x="10" y="8"
+          width="44"
+          height="48"
+          rx="6"
+          fill="#F8FBFF"
+          stroke="#3B82F6"
+          stroke-width="3"/>
+
+    <!-- Header -->
+    <rect x="10"
+          y="8"
+          width="44"
+          height="10"
+          rx="6"
+          fill="#3B82F6"/>
+
+    <!-- Clock -->
+    <circle
+        cx="32"
+        cy="34"
+        r="12"
+        fill="#56CCF2"/>
+
+    <path
+        d="M32 28V34L37 37"
+        stroke="white"
+        stroke-width="3"
+        stroke-linecap="round"
+        stroke-linejoin="round"/>
+
+    <!-- Warning Badge -->
+    <circle
+        cx="49"
+        cy="49"
+        r="9"
+        fill="#EB5757"/>
+
+    <path
+        d="M49 44V49"
+        stroke="white"
+        stroke-width="3"
+        stroke-linecap="round"/>
+
+    <circle
+        cx="49"
+        cy="53"
+        r="1.8"
+        fill="white"/>
+
+</svg>

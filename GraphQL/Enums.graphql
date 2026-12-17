@@ -1,0 +1,54 @@
+# GraphQL Enums for HRMS
+
+enum Role {
+  ADMIN
+  HR
+  EMPLOYEE
+  SUPERVISOR
+}
+
+enum ProjectStatus {
+  ON_TRACK
+  AT_RISK
+  DELAYED
+  COMPLETED
+}
+
+enum LeaveType {
+  ANNUAL
+  SICK
+  CASUAL
+  UNPAID
+}
+
+enum LeaveStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum WFHStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum AttendanceStatus {
+  PRESENT
+  ABSENT
+  WFH
+  LEAVE
+}
+
+enum EventType {
+  MEETING
+  TRAINING
+  HOLIDAY
+  OTHER
+}
+
+enum EventStatus {
+  SCHEDULED
+  COMPLETED
+  CANCELLED
+}

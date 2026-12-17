@@ -1,0 +1,7 @@
+# GraphQL Scalars for HRMS
+
+scalar Date
+scalar DateTime
+scalar EmailAddress
+scalar URL
+scalar JSON

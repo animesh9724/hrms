@@ -1,0 +1,12 @@
+# GraphQL Query Type for HRMS
+
+type Query {
+  node(id: ID!): Node
+  users(role: Role, filter: UserFilter, first: Int, after: String): UserConnection
+  projects(filter: ProjectFilter, first: Int, after: String): ProjectConnection
+  leaves(filter: LeaveFilter, first: Int, after: String): LeaveConnection
+  wfhRequests(filter: WFHRequestFilter, first: Int, after: String): WFHRequestConnection
+  attendances(filter: AttendanceFilter, first: Int, after: String): AttendanceConnection
+  events(filter: EventFilter, first: Int, after: String): EventConnection
+  orgUnits(filter: OrgUnitFilter, first: Int, after: String): OrgUnitConnection
+}

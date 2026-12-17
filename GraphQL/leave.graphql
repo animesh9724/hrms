@@ -1,0 +1,417 @@
+# ========== SCALARS ==========
+scalar DateTime
+scalar Date
+scalar Upload
+
+# ========== ENUMS (Your Original) ==========
+enum EmploymentCategory {
+  EMPLOYEE
+  CONSULTANT
+  INTERN
+  CONTRACTOR
+}
+
+enum WorkArrangement {
+  FULL_TIME
+  PART_TIME
+}
+
+enum PartTimeHours {
+  HOURS_15
+  HOURS_20
+  HOURS_25
+  HOURS_30
+  HOURS_40
+}
+
+enum Gender {
+  MALE
+  FEMALE
+  OTHER
+  PREFER_NOT_TO_SAY
+}
+
+enum LeaveStatus {
+  DRAFT
+  PENDING
+  APPROVED
+  REJECTED
+  CANCELLED
+}
+
+enum PeriodType {
+  FULL_DAY
+  FIRST_HALF
+  SECOND_HALF
+}
+
+enum MaritalStatus {
+  SINGLE
+  MARRIED
+  DIVORCED
+  WIDOWED
+}
+
+enum EmploymentStatus {
+  ACTIVE
+  PROBATION
+  INACTIVE
+  TERMINATED
+  RESIGNED
+}
+
+# ========== CORE TYPES ==========
+type Organization {
+  id: ID!
+  name: String!
+  code: String!      # "ACME", "CORP", etc.
+}
+
+type Person {
+  id: ID!
+  
+  # External IAM references
+  externalUserId: String!   # From Keycloak/Casdoor
+  externalOrgId: String!    # From IAM
+  
+  # Basic info
+  email: String!
+  name: String!
+  
+  # Employment info
+  employeeId: String!
+  designation: String
+  joiningDate: Date!
+  employmentStatus: EmploymentStatus!
+  
+  # Classification
+  category: EmploymentCategory!
+  workArrangement: WorkArrangement!
+  partTimeHours: PartTimeHours
+  
+  # Personal info for leave eligibility
+  gender: Gender
+  maritalStatus: MaritalStatus
+  
+  # Leave management
+  leaveBalances: [LeaveBalance!]!
+  leaveRequests: [LeaveRequest!]!
+  
+  createdAt: DateTime!
+  updatedAt: DateTime!
+}
+
+# ========== LEAVE TYPES ==========
+type LeaveType {
+  id: ID!
+  code: String!                # AL, SL, ML, PL, CL
+  name: String!                # Annual Leave, Sick Leave, etc.
+  description: String
+  
+  # Eligibility rules
+  applicableCategories: [EmploymentCategory!]!
+  applicableGenders: [Gender!]  # If null/empty, applies to all
+  minServiceMonths: Int        # Must work X months first
+  requiresMarriageProof: Boolean # For marriage leave
+  
+  # Usage rules
+  requiresApproval: Boolean!
+  requiresDocumentation: Boolean!
+  minNoticeDays: Int           # Must apply X days in advance
+  maxConsecutiveDays: Int
+  
+  isActive: Boolean!
+  organization: Organization!
+  
+  createdAt: DateTime!
+  updatedAt: DateTime!
+}
+
+# ========== LEAVE POLICY ==========
+type LeavePolicy {
+  id: ID!
+  name: String!
+  code: String!                # POL-EMP-FT, POL-CON-PT, etc.
+  
+  # Who this applies to
+  employmentCategory: EmploymentCategory!
+  workArrangement: WorkArrangement!
+  
+  # Probation rules
+  probationPeriodMonths: Int!
+  leaveDuringProbation: Boolean!
+  
+  # Leave entitlements (by leave type)
+  entitlements: [LeaveEntitlement!]!
+  
+  organization: Organization!
+  
+  createdAt: DateTime!
+  updatedAt: DateTime!
+}
+
+type LeaveEntitlement {
+  id: ID!
+  leaveType: LeaveType!
+  entitlementDays: Float!      # Annual entitlement
+  
+  # Pro-rata calculation
+  proRataCalculation: ProRataCalculation!
+  proRataBaseHours: Int!       # Usually 40
+  
+  maxBalanceCap: Float         # Maximum balance allowed
+  
+  createdAt: DateTime!
+  updatedAt: DateTime!
+}
+
+enum ProRataCalculation {
+  BASED_ON_HOURS           # (weeklyHours / 40) × entitlement
+  BASED_ON_JOINING_DATE    # For mid-year joiners
+  FULL                     # No pro-rata
+}
+
+# ========== LEAVE BALANCE ==========
+type LeaveBalance {
+  id: ID!
+  person: Person!
+  leaveType: LeaveType!
+  
+  # Current balances
+  openingBalance: Float!       # Carried forward from last year
+  accruedYTD: Float!           # Year-to-date accrued
+  usedYTD: Float!              # Year-to-date used
+  adjustedYTD: Float!          # Manual adjustments
+  currentBalance: Float!       # opening + accrued - used + adjusted
+  
+  # Pro-rata calculation
+  proRataFactor: Float!        # Based on weekly hours
+  effectiveEntitlement: Float! # entitlementDays × proRataFactor
+  
+  # Fiscal year
+  fiscalYear: Int!
+  validFrom: Date!
+  validUntil: Date!
+  
+  createdAt: DateTime!
+  updatedAt: DateTime!
+}
+
+# ========== LEAVE REQUEST ==========
+type LeaveRequest {
+  id: ID!
+  requestNumber: String!       # LR-2024-001
+  
+  # Requester
+  person: Person!
+  
+  # Leave details
+  leaveType: LeaveType!
+  startDate: Date!
+  endDate: Date!
+  startPeriod: PeriodType!
+  endPeriod: PeriodType!
+  totalDays: Float!
+  reason: String!
+  
+  # Approval workflow
+  status: LeaveStatus!
+  approvedBy: Person
+  approvedAt: DateTime
+  rejectedBy: Person
+  rejectedAt: DateTime
+  rejectionReason: String
+  
+  # Supporting documents
+  documents: [LeaveDocument!]
+  
+  # For medical leaves
+  isMedical: Boolean
+  doctorCertificate: Document
+  
+  appliedAt: DateTime!
+  updatedAt: DateTime!
+  cancelledAt: DateTime
+}
+
+type LeaveDocument {
+  id: ID!
+  leaveRequest: LeaveRequest!
+  documentType: String!         # MEDICAL_CERTIFICATE, MARRIAGE_PROOF, etc.
+  fileUrl: String!
+  fileName: String!
+  uploadedAt: DateTime!
+}
+
+type Document {
+  id: ID!
+  url: String!
+  name: String!
+  uploadedAt: DateTime!
+}
+
+# ========== HOLIDAY MANAGEMENT ==========
+type Holiday {
+  id: ID!
+  date: Date!
+  name: String!
+  description: String
+  isRecurring: Boolean!
+  organization: Organization!
+  
+  createdAt: DateTime!
+  updatedAt: DateTime!
+}
+
+# ========== QUERIES ==========
+type Query {
+  # Person queries
+  person(id: ID!): Person
+  people(
+    organizationId: ID!
+    category: EmploymentCategory
+    status: EmploymentStatus
+  ): [Person!]!
+  
+  # Leave type queries
+  leaveTypes(organizationId: ID!): [LeaveType!]!
+  
+  # Policy queries
+  leavePolicies(
+    organizationId: ID!
+    category: EmploymentCategory
+    workArrangement: WorkArrangement
+  ): [LeavePolicy!]!
+  
+  # Balance queries
+  leaveBalances(
+    personId: ID!
+    fiscalYear: Int
+  ): [LeaveBalance!]!
+  
+  # Leave request queries
+  leaveRequests(
+    personId: ID
+    status: LeaveStatus
+    fromDate: Date
+    toDate: Date
+  ): [LeaveRequest!]!
+  
+  # Team leave calendar
+  teamLeaveCalendar(organizationId: ID!): [LeaveCalendarEvent!]!
+  
+  # Holiday queries
+  holidays(
+    organizationId: ID!
+    year: Int!
+  ): [Holiday!]!
+}
+
+type LeaveCalendarEvent {
+  person: Person!
+  leaveRequest: LeaveRequest!
+  startDate: Date!
+  endDate: Date!
+  leaveType: LeaveType!
+}
+
+# ========== MUTATIONS ==========
+type Mutation {
+  # Leave request mutations
+  createLeaveRequest(input: CreateLeaveRequestInput!): LeaveRequest!
+  updateLeaveRequest(id: ID!, status: LeaveStatus!): LeaveRequest!
+  cancelLeaveRequest(id: ID!): LeaveRequest!
+  
+  # Approval mutations
+  approveLeaveRequest(id: ID!, approverId: ID!): LeaveRequest!
+  rejectLeaveRequest(id: ID!, approverId: ID!, reason: String!): LeaveRequest!
+  
+  # Policy mutations
+  createLeavePolicy(input: CreateLeavePolicyInput!): LeavePolicy!
+  updateLeavePolicy(id: ID!, input: UpdateLeavePolicyInput!): LeavePolicy!
+  
+  # Leave type mutations
+  createLeaveType(input: CreateLeaveTypeInput!): LeaveType!
+  
+  # Balance mutations (admin only)
+  updateLeaveBalance(input: UpdateLeaveBalanceInput!): LeaveBalance!
+  resetLeaveBalance(personId: ID!, fiscalYear: Int!): [LeaveBalance!]!
+  
+  # Holiday mutations
+  createHoliday(input: CreateHolidayInput!): Holiday!
+  deleteHoliday(id: ID!): Boolean!
+}
+
+# ========== INPUT TYPES ==========
+input CreateLeaveRequestInput {
+  personId: ID!
+  leaveTypeId: ID!
+  startDate: Date!
+  endDate: Date!
+  startPeriod: PeriodType!
+  endPeriod: PeriodType!
+  reason: String!
+  documents: [LeaveDocumentInput!]
+}
+
+input LeaveDocumentInput {
+  documentType: String!
+  file: Upload!
+}
+
+input CreateLeavePolicyInput {
+  name: String!
+  code: String!
+  employmentCategory: EmploymentCategory!
+  workArrangement: WorkArrangement!
+  probationPeriodMonths: Int!
+  leaveDuringProbation: Boolean!
+  entitlements: [LeaveEntitlementInput!]!
+  organizationId: ID!
+}
+
+input LeaveEntitlementInput {
+  leaveTypeId: ID!
+  entitlementDays: Float!
+  proRataCalculation: ProRataCalculation!
+  maxBalanceCap: Float
+}
+
+input UpdateLeaveBalanceInput {
+  personId: ID!
+  leaveTypeId: ID!
+  adjustment: Float!
+  reason: String!
+  effectiveDate: Date!
+}
+
+input CreateLeaveTypeInput {
+  code: String!
+  name: String!
+  description: String
+  applicableCategories: [EmploymentCategory!]!
+  applicableGenders: [Gender!]
+  minServiceMonths: Int
+  requiresMarriageProof: Boolean
+  requiresApproval: Boolean!
+  requiresDocumentation: Boolean!
+  minNoticeDays: Int
+  maxConsecutiveDays: Int
+  organizationId: ID!
+}
+
+input CreateHolidayInput {
+  date: Date!
+  name: String!
+  description: String
+  isRecurring: Boolean!
+  organizationId: ID!
+}
+
+input UpdateLeavePolicyInput {
+  name: String
+  probationPeriodMonths: Int
+  leaveDuringProbation: Boolean
+  entitlements: [LeaveEntitlementInput!]
+}
+

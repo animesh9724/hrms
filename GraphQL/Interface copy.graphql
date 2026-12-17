@@ -1,0 +1,58 @@
+# GraphQL Interfaces for HRMS
+
+interface Node {
+  id: ID!
+}
+
+interface Approvable {  # ✅ For unified approval workflows
+  status: ApprovalStatus!
+  approvedBy: Actor
+  approvedAt: DateTime
+}
+
+interface Owned {  # ✅ For "my items" queries
+  owner: User!
+}
+
+
+interface Timestamped {
+  createdAt: DateTime!
+createdBy: Actor
+updatedAt: DateTime!
+updatedBy: Actor
+}
+
+interface Searchable {
+  id: ID!
+  name: String!
+}
+
+interface Actor {
+  id: ID!
+  name: String!
+}
+
+interface Deletable {
+  deleted: Boolean!
+  deletedAt: DateTime
+}
+
+interface Assignable {
+  assignees: [User!]!
+}
+
+interface Updatable {
+  updatedAt: DateTime!
+  updatedBy: Actor
+}
+
+interface AuditEntry {
+  id: ID!
+  actor: Actor!
+  action: String!
+  createdAt: DateTime!
+}
+
+interface Labelable {
+  labels: [Label!]!
+}

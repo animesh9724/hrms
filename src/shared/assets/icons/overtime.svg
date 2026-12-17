@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg"
+     viewBox="0 0 64 64"
+     fill="none">
+
+  <!-- Monitor -->
+  <rect x="24" y="22" width="28" height="18" rx="3"
+        fill="#2F80ED"/>
+
+  <rect x="28" y="26" width="20" height="10"
+        fill="#EAF3FF"/>
+
+  <rect x="35" y="40" width="6" height="4"
+        fill="#6B7280"/>
+
+  <rect x="31" y="44" width="14" height="2"
+        rx="1"
+        fill="#6B7280"/>
+
+  <!-- Employee -->
+  <circle cx="15" cy="18" r="5"
+          fill="#F2C94C"/>
+
+  <path d="M8 35
+           C8 28 12 25 15 25
+           C18 25 22 28 22 35
+           L22 44
+           L8 44Z"
+        fill="#EB5757"/>
+
+  <!-- Arm -->
+  <path d="M21 30L28 30"
+        stroke="#F2C94C"
+        stroke-width="3"
+        stroke-linecap="round"/>
+
+  <!-- Clock -->
+  <circle cx="49" cy="13"
+          r="8"
+          fill="#56CCF2"/>
+
+  <circle cx="49" cy="13"
+          r="7"
+          stroke="#2D9CDB"
+          stroke-width="1.5"/>
+
+  <path d="M49 9V13L52 15"
+        stroke="white"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"/>
+</svg>

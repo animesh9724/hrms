@@ -1,0 +1,72 @@
+# GraphQL Input Types for HRMS
+
+input CreateUserInput {
+  name: String!
+  email: String!
+  role: Role!
+  phone: String
+  address: AddressInput
+  orgUnitId: ID
+}
+
+input UpdateUserInput {
+  name: String
+  email: String
+  role: Role
+  phone: String
+  address: AddressInput
+  orgUnitId: ID
+}
+
+input CreateProjectInput {
+  name: String!
+  description: String
+  status: ProjectStatus
+}
+
+input UpdateProjectInput {
+  name: String
+  description: String
+  status: ProjectStatus
+}
+
+input ApplyLeaveInput {
+  employeeId: ID!
+  type: LeaveType!
+  startDate: Date!
+  endDate: Date!
+}
+
+input ApplyWFHInput {
+  employeeId: ID!
+  startDate: Date!
+  endDate: Date!
+}
+
+input RecordAttendanceInput {
+  employeeId: ID!
+  date: Date!
+  status: AttendanceStatus!
+}
+
+input CreateEventInput {
+  title: String!
+  type: EventType!
+  startDate: Date!
+  endDate: Date!
+}
+
+input UpdateEventInput {
+  title: String
+  type: EventType
+  startDate: Date
+  endDate: Date
+}
+
+input AddressInput {
+  street: String
+  city: String
+  state: String
+  zip: String
+  country: String
+}

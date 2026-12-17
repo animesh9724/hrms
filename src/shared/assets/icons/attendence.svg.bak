@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg"
+     viewBox="0 0 64 64"
+     fill="none">
+
+  <!-- User Head -->
+  <circle cx="28" cy="18" r="10"
+          fill="currentColor"/>
+
+  <!-- User Body -->
+  <path d="M10 50
+           C10 40 18 34 28 34
+           C38 34 46 40 46 50
+           Z"
+        fill="currentColor"/>
+
+  <!-- Verification Badge -->
+  <circle cx="48" cy="46" r="12"
+          fill="currentColor"/>
+
+  <!-- Check -->
+  <path d="M42 46
+           L47 51
+           L55 42"
+        fill="none"
+        stroke="#FFFFFF"
+        stroke-width="3"
+        stroke-linecap="round"
+        stroke-linejoin="round"/>
+</svg>

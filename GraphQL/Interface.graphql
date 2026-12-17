@@ -1,0 +1,15 @@
+# GraphQL Interfaces for HRMS
+
+interface Node {
+  id: ID!
+}
+
+interface Approvable {  # ✅ For unified approval workflows
+  status: ApprovalStatus!
+  approvedBy: Actor
+  approvedAt: DateTime
+}
+
+interface Owned {  # ✅ For "my items" queries
+  owner: User!
+}

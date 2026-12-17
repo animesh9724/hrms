@@ -1,0 +1,485 @@
+# GraphQL Object Types for HRMS
+
+type User implements Node  {
+  id: ID!
+  name: String!
+  email: String!
+  role: Role!
+  phone: String
+  address: Address
+  orgUnit: OrgUnit
+  createdAt: DateTime!
+  updatedAt: DateTime!
+}
+
+type Project implements Node & Owned  {
+  id: ID!
+  name: String!
+  description: String
+  status: ProjectStatus!
+  team: [User!]!
+  resources: [ProjectResource!]
+  externalLinks: [ProjectExternalLink!]
+  createdAt: DateTime!
+  updatedAt: DateTime!
+}
+
+type Leave implements Node & Approvable & Owned  {
+  id: ID!
+  employee: User!
+  type: LeaveType!
+  status: LeaveStatus!
+  startDate: Date!
+  endDate: Date!
+  createdAt: DateTime!
+  updatedAt: DateTime!
+}
+
+type WFHRequest implements Node & Approvable & Owned {
+  id: ID!
+  employee: User!
+  status: WFHStatus!
+  startDate: Date!
+  endDate: Date!
+  createdAt: DateTime!
+  updatedAt: DateTime!
+}
+
+type AttendanceRecord implements Node {
+  id: ID!
+  employee: User!
+  date: Date!
+  status: AttendanceStatus!
+  createdAt: DateTime!
+  updatedAt: DateTime!
+}
+
+type Event implements Node & Owned  {
+  id: ID!
+  title: String!
+  type: EventType!
+  status: EventStatus!
+  startDate: Date!
+  endDate: Date!
+  participants: [User!]
+  resources: [EventResource!]
+  externalLinks: [EventExternalLink!]
+  createdAt: DateTime!
+  updatedAt: DateTime!
+}
+
+type OrgUnit implements Node {
+  id: ID!
+  name: String!
+  parent: OrgUnit
+  children: [OrgUnit!]
+}
+
+type Address {
+  street: String
+  city: String
+  state: String
+  zip: String
+  country: String
+}
+
+# Additional HRMS Object Types
+
+# Relay Connection & Edge Types
+
+type UserEdge {
+  node: User!
+  cursor: String!
+}
+type UserConnection {
+  edges: [UserEdge!]!
+  pageInfo: PageInfo!
+  totalCount: Int!
+}
+
+type EmployeeEdge {
+  node: Employee!
+  cursor: String!
+}
+type EmployeeConnection {
+  edges: [EmployeeEdge!]!
+  pageInfo: PageInfo!
+  totalCount: Int!
+}
+
+type ProjectEdge {
+  node: Project!
+  cursor: String!
+}
+type ProjectConnection {
+  edges: [ProjectEdge!]!
+  pageInfo: PageInfo!
+  totalCount: Int!
+}
+
+type ProjectMember {
+  id: ID!
+  project: Project!
+  employee: Employee!
+  role: Role!
+  joinedAt: DateTime!
+}
+type ProjectMemberEdge {
+  node: ProjectMember!
+  cursor: String!
+}
+type ProjectMemberConnection {
+  edges: [ProjectMemberEdge!]!
+  pageInfo: PageInfo!
+  totalCount: Int!
+}
+
+type ProjectResource {
+  id: ID!
+  project: Project!
+  name: String!
+  url: String!
+}
+type ProjectResourceEdge {
+  node: ProjectResource!
+  cursor: String!
+}
+type ProjectResourceConnection {
+  edges: [ProjectResourceEdge!]!
+  pageInfo: PageInfo!
+  totalCount: Int!
+}
+
+type ProjectExternalLink {
+  id: ID!
+  project: Project!
+  label: String!
+  url: String!
+}
+type ProjectExternalLinkEdge {
+  node: ProjectExternalLink!
+  cursor: String!
+}
+type ProjectExternalLinkConnection {
+  edges: [ProjectExternalLinkEdge!]!
+  pageInfo: PageInfo!
+  totalCount: Int!
+}
+
+type LeaveEdge {
+  node: Leave!
+  cursor: String!
+}
+type LeaveConnection {
+  edges: [LeaveEdge!]!
+  pageInfo: PageInfo!
+  totalCount: Int!
+}
+
+type LeaveBalance {
+  id: ID!
+  employee: Employee!
+  type: LeaveType!
+  balance: Float!
+}
+type LeaveBalanceEdge {
+  node: LeaveBalance!
+  cursor: String!
+}
+type LeaveBalanceConnection {
+  edges: [LeaveBalanceEdge!]!
+  pageInfo: PageInfo!
+  totalCount: Int!
+}
+
+type WFH implements Node & Approvable & Owned {
+  id: ID!
+  employee: Employee!
+  status: WFHStatus!
+  startDate: Date!
+  endDate: Date!
+  createdAt: DateTime!
+  updatedAt: DateTime!
+}
+type WFHEdge {
+  node: WFH!
+  cursor: String!
+}
+type WFHConnection {
+  edges: [WFHEdge!]!
+  pageInfo: PageInfo!
+  totalCount: Int!
+}
+
+type WFHBalance {
+  id: ID!
+  employee: Employee!
+  balance: Float!
+}
+type WFHBalanceEdge {
+  node: WFHBalance!
+  cursor: String!
+}
+type WFHBalanceConnection {
+  edges: [WFHBalanceEdge!]!
+  pageInfo: PageInfo!
+  totalCount: Int!
+}
+
+type Attendance implements Node {
+  id: ID!
+  employee: Employee!
+  date: Date!
+  status: AttendanceStatus!
+  createdAt: DateTime!
+  updatedAt: DateTime!
+}
+type AttendanceEdge {
+  node: Attendance!
+  cursor: String!
+}
+type AttendanceConnection {
+  edges: [AttendanceEdge!]!
+  pageInfo: PageInfo!
+  totalCount: Int!
+}
+
+type EventParticipant {
+  id: ID!
+  event: Event!
+  employee: Employee!
+  joinedAt: DateTime!
+}
+type EventParticipantEdge {
+  node: EventParticipant!
+  cursor: String!
+}
+type EventParticipantConnection {
+  edges: [EventParticipantEdge!]!
+  pageInfo: PageInfo!
+  totalCount: Int!
+}
+
+type EventResource {
+  id: ID!
+  event: Event!
+  name: String!
+  url: String!
+}
+type EventResourceEdge {
+  node: EventResource!
+  cursor: String!
+}
+type EventResourceConnection {
+  edges: [EventResourceEdge!]!
+  pageInfo: PageInfo!
+  totalCount: Int!
+}
+
+type EventExternalLink {
+  id: ID!
+  event: Event!
+  label: String!
+  url: String!
+}
+type EventExternalLinkEdge {
+  node: EventExternalLink!
+  cursor: String!
+}
+type EventExternalLinkConnection {
+  edges: [EventExternalLinkEdge!]!
+  pageInfo: PageInfo!
+  totalCount: Int!
+}
+
+type TimesheetEdge {
+  node: Timesheet!
+  cursor: String!
+}
+type TimesheetConnection {
+  edges: [TimesheetEdge!]!
+  pageInfo: PageInfo!
+  totalCount: Int!
+}
+
+type TimeEntry {
+  id: ID!
+  timesheet: Timesheet!
+  date: Date!
+  hours: Float!
+  project: Project
+  description: String
+}
+type TimeEntryEdge {
+  node: TimeEntry!
+  cursor: String!
+}
+type TimeEntryConnection {
+  edges: [TimeEntryEdge!]!
+  pageInfo: PageInfo!
+  totalCount: Int!
+}
+
+type WorkPlan {
+  id: ID!
+  employee: Employee!
+  startDate: Date!
+  endDate: Date!
+  plan: String!
+}
+type WorkPlanEdge {
+  node: WorkPlan!
+  cursor: String!
+}
+type WorkPlanConnection {
+  edges: [WorkPlanEdge!]!
+  pageInfo: PageInfo!
+  totalCount: Int!
+}
+
+type OrgUnitEdge {
+  node: OrgUnit!
+  cursor: String!
+}
+type OrgUnitConnection {
+  edges: [OrgUnitEdge!]!
+  pageInfo: PageInfo!
+  totalCount: Int!
+}
+
+type RoleEdge {
+  node: Role!
+  cursor: String!
+}
+type RoleConnection {
+  edges: [RoleEdge!]!
+  pageInfo: PageInfo!
+  totalCount: Int!
+}
+
+type TeamEdge {
+  node: Team!
+  cursor: String!
+}
+type TeamConnection {
+  edges: [TeamEdge!]!
+  pageInfo: PageInfo!
+  totalCount: Int!
+}
+
+type Notification {
+  id: ID!
+  recipient: User!
+  message: String!
+  read: Boolean!
+  createdAt: DateTime!
+}
+type NotificationEdge {
+  node: Notification!
+  cursor: String!
+}
+type NotificationConnection {
+  edges: [NotificationEdge!]!
+  pageInfo: PageInfo!
+  totalCount: Int!
+}
+
+type AuditLog {
+  id: ID!
+  action: String!
+  actor: User!
+  entityId: ID!
+  entityType: String!
+  timestamp: DateTime!
+  details: String
+}
+type AuditLogEdge {
+  node: AuditLog!
+  cursor: String!
+}
+type AuditLogConnection {
+  edges: [AuditLogEdge!]!
+  pageInfo: PageInfo!
+  totalCount: Int!
+}
+
+type File {
+  id: ID!
+  filename: String!
+  url: String!
+  uploadedBy: User!
+  uploadedAt: DateTime!
+}
+type FileEdge {
+  node: File!
+  cursor: String!
+}
+type FileConnection {
+  edges: [FileEdge!]!
+  pageInfo: PageInfo!
+  totalCount: Int!
+}
+
+type PageInfo {
+  hasNextPage: Boolean!
+  hasPreviousPage: Boolean!
+  startCursor: String
+  endCursor: String
+}
+
+type Employee implements Node & Owned {
+  id: ID!
+  user: User!
+  employeeCode: String!
+  designation: String
+  department: OrgUnit
+  manager: Employee
+  joiningDate: Date!
+  status: EmployeeStatus!
+  createdAt: DateTime!
+  updatedAt: DateTime!
+}
+
+type Timesheet implements Node & Owned {
+  id: ID!
+  employee: Employee!
+  date: Date!
+  hoursWorked: Float!
+  project: Project
+  status: TimesheetStatus!
+  createdAt: DateTime!
+  updatedAt: DateTime!
+}
+
+type Ticket implements Node & Approvable & Owned {
+  id: ID!
+  title: String!
+  description: String
+  status: TicketStatus!
+  assignee: Employee
+  reporter: Employee
+  createdAt: DateTime!
+  updatedAt: DateTime!
+}
+
+type Team implements Node {
+  id: ID!
+  name: String!
+  members: [Employee!]!
+  lead: Employee
+}
+
+type Holiday implements Node {
+  id: ID!
+  name: String!
+  date: Date!
+  description: String
+}
+
+type Organization implements Node {
+  id: ID!
+  name: String!
+  code: String
+  units: [OrgUnit!]
+  address: Address
+}

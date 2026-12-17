@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg"
+     viewBox="0 0 64 64">
+
+    <!-- Head -->
+    <circle
+        cx="28"
+        cy="18"
+        r="10"
+        fill="#F2C94C"/>
+
+    <!-- Body -->
+    <path
+        d="M10 50
+           C10 40 18 34 28 34
+           C38 34 46 40 46 50
+           Z"
+        fill="#EB5757"/>
+
+    <!-- Verification Badge -->
+    <circle
+        cx="48"
+        cy="46"
+        r="12"
+        fill="#27AE60"/>
+
+    <!-- Badge Highlight -->
+    <circle
+        cx="44"
+        cy="42"
+        r="2.5"
+        fill="#6FCF97"
+        opacity=".6"/>
+
+    <!-- Check -->
+    <path
+        d="M42 46
+           L47 51
+           L55 42"
+        fill="none"
+        stroke="#FFFFFF"
+        stroke-width="3.5"
+        stroke-linecap="round"
+        stroke-linejoin="round"/>
+</svg>

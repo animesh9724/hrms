@@ -1,0 +1,25 @@
+<svg
+  xmlns="http://www.w3.org/2000/svg"
+  viewBox="0 0 22 22"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <!-- Browser -->
+  <rect x="3" y="3" width="18" height="18" rx="2"/>
+
+  <!-- Text -->
+  <circle cx="6.5" cy="7.5" r="0.6" fill="currentColor" stroke="none"/>
+  <line x1="9" y1="7.5" x2="17" y2="7.5"/>
+
+  <circle cx="6.5" cy="11" r="0.6" fill="currentColor" stroke="none"/>
+  <line x1="9" y1="11" x2="14" y2="11"/>
+
+  <circle cx="6.5" cy="14.5" r="0.6" fill="currentColor" stroke="none"/>
+
+  <!-- Clock -->
+  <circle cx="16.5" cy="16" r="3.5"/>
+  <path d="M16.5 14.5v2l1.5 1"/>
+</svg>

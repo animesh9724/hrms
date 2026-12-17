@@ -1,0 +1,3 @@
+# GraphQL Unions for HRMS
+
+union SearchResult = User | Project | Leave | WFHRequest | AttendanceRecord | Event

@@ -1,0 +1,17 @@
+# GraphQL Mutation Type for HRMS
+
+type Mutation {
+  createUser(input: CreateUserInput!): User!
+  updateUser(id: ID!, input: UpdateUserInput!): User!
+  createProject(input: CreateProjectInput!): Project!
+  updateProject(id: ID!, input: UpdateProjectInput!): Project!
+  applyLeave(input: ApplyLeaveInput!): Leave!
+  approveLeave(id: ID!): Leave!
+  rejectLeave(id: ID!): Leave!
+  applyWFH(input: ApplyWFHInput!): WFHRequest!
+  approveWFH(id: ID!): WFHRequest!
+  rejectWFH(id: ID!): WFHRequest!
+  recordAttendance(input: RecordAttendanceInput!): AttendanceRecord!
+  createEvent(input: CreateEventInput!): Event!
+  updateEvent(id: ID!, input: UpdateEventInput!): Event!
+}

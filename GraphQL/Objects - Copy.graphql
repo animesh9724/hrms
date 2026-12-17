@@ -1,0 +1,605 @@
+# ========== CORE IDENTITY ==========
+type User implements Node {
+  id: ID!
+  username: String!           # For login
+  email: String!
+  emailVerified: Boolean!
+  phone: String
+  mobile: String
+  avatarUrl: String
+  status: UserStatus!         # ACTIVE, INACTIVE, SUSPENDED
+  lastLoginAt: DateTime
+  twoFactorEnabled: Boolean!
+  preferences: UserPreferences
+  createdAt: DateTime!
+  updatedAt: DateTime!
+}
+
+type Employee implements Node {
+  id: ID!
+  user: User!                  # Link to authentication
+  employeeId: String!          # Company ID (e.g., EMP001)
+  displayName: String!
+  firstName: String!
+  lastName: String!
+  dateOfBirth: Date
+  gender: Gender
+  maritalStatus: MaritalStatus
+  employmentType: EmploymentType!  # FULL_TIME, PART_TIME, CONTRACTOR
+  employmentStatus: EmploymentStatus!  # ACTIVE, PROBATION, RESIGNED, TERMINATED
+  jobTitle: String!
+  department: Department!      # More specific than OrgUnit
+  reportsTo: Employee          # Manager hierarchy
+  joiningDate: Date!
+  confirmationDate: Date
+  resignationDate: Date
+  lastWorkingDay: Date
+  workLocation: WorkLocation!  # OFFICE, REMOTE, HYBRID
+  workSchedule: WorkSchedule   # 9-5, shift, flexible
+  
+  # Contact Information
+  personalEmail: String
+  emergencyContact: EmergencyContact
+  
+  # Financial (secure)
+  bankDetails: BankDetails
+  taxInfo: TaxInfo
+  
+  # Documents
+  documents: [EmployeeDocument!]
+  
+  # Analytics
+  tenureInMonths: Int!
+  isProbation: Boolean!
+  
+  createdAt: DateTime!
+  updatedAt: DateTime!
+}
+
+# ========== PROJECT MANAGEMENT ==========
+type Project implements Node {
+  id: ID!
+  code: String!                # PRJ-2024-001
+  name: String!
+  description: String
+  status: ProjectStatus!       # PLANNING, ACTIVE, ON_HOLD, COMPLETED, CANCELLED
+  priority: Priority!          # LOW, MEDIUM, HIGH, CRITICAL
+  category: ProjectCategory!   # CLIENT, INTERNAL, R&D
+  
+  # Timeline
+  startDate: Date!
+  endDate: Date!
+  
+  # Team
+  supervisor: Employee!
+  projectLead: Employee
+  members: [ProjectMember!]!
+  
+  # Resources
+  documents: [ProjectDocument!]
+  links: [ProjectLink!]
+  
+  # Metadata
+  tags: [String!]
+  client: Client             
+  
+  progress: Float!            # Percentage completion
+  
+  createdAt: DateTime!
+  updatedAt: DateTime!
+}
+
+type ProjectMember {
+  id: ID!
+  project: Project!
+  employee: Employee!
+  role: ProjectRole!          # DEVELOPER, DESIGNER, QA, PRODUCT_OWNER
+  allocationPercentage: Int!  # 100, 50, etc
+  startDate: Date!
+  endDate: Date
+  isActive: Boolean!
+}
+
+# ========== LEAVE & TIME-OFF ==========
+
+# ========== LEAVE TYPE DEFINITION ==========
+type LeaveType implements Node {
+  id: ID!
+  code: String!                # AL (Annual), SL (Sick), ML (Maternity)
+  name: String!
+  description: String
+  category: LeaveCategory!     # PAID, UNPAID, MEDICAL, PERSONAL
+  accrualType: AccrualType!    # MONTHLY, ANNUAL, ONE_TIME
+  accrualRate: Float           # e.g., 1.25 days per month
+  maxAccrualPerYear: Float
+  maxBalanceCap: Float
+  canCarryForward: Boolean!
+  carryForwardLimit: Float     # Maximum days that can be carried
+  carryForwardExpiryMonths: Int
+  proRataAccrual: Boolean!     # For mid-year joiners
+  requiresDocumentation: Boolean!
+  documentationTypes: [String!] # MEDICAL_CERTIFICATE, PROOF_OF_TRAVEL
+  
+  # Approval rules
+  approvalWorkflow: ApprovalWorkflow!
+  minNoticePeriodDays: Int     # Must apply X days in advance
+  maxDurationSingleRequest: Int # Max consecutive days
+  
+  # Eligibility
+  minServiceMonths: Int        # Must work X months before eligible
+  genderRestriction: Gender    # MATERNITY/PATERNITY specific
+  maritalStatusRestriction: MaritalStatus
+  
+  createdAt: DateTime!
+  updatedAt: DateTime!
+}
+
+# ========== LEAVE BALANCE WITH ACCRUAL HISTORY ==========
+type LeaveBalance implements Node {
+  id: ID!
+  employee: Employee!
+  leaveType: LeaveType!
+  fiscalYear: Int!
+  
+  # Current balances
+  openingBalance: Float!       # From previous year carry-forward
+  accruedThisYear: Float!      # Earned this fiscal year
+  usedThisYear: Float!         # Taken this fiscal year
+  adjustedBalance: Float!      # Manual adjustments (+/-)
+  currentBalance: Float!       # Calculated: opening + accrued - used + adjusted
+  
+  # Limits & caps
+  maximumBalance: Float!
+  canCarryForward: Boolean!
+  carryForwardToNextYear: Float # Will carry forward
+  
+  # Accrual details
+  accruals: [LeaveAccrual!]!
+  nextAccrualDate: Date
+  
+  expiresAt: Date
+  createdAt: DateTime!
+  updatedAt: DateTime!
+}
+
+type LeaveAccrual {
+  id: ID!
+  balance: LeaveBalance!
+  accrualDate: Date!
+  daysAccrued: Float!
+  accrualPeriod: String!      # "2024-01", "Q1-2024"
+  description: String         # "Monthly accrual", "Joining bonus"
+  source: AccrualSource!      # REGULAR, BONUS, ADJUSTMENT
+}
+
+# ========== LEAVE POLICY PER EMPLOYMENT TYPE ==========
+type LeavePolicy implements Node {
+  id: ID!
+  name: String!
+  description: String
+  applicableTo: [EmploymentType!]!  # FULL_TIME, PART_TIME, CONTRACTOR
+  applicableLocations: [String!]    # Countries/states
+  
+  # Leave entitlements per type
+  entitlements: [LeaveEntitlement!]!
+  
+  # Accrual rules
+  accrualFrequency: AccrualFrequency!  # MONTHLY, QUARTERLY, ANNUAL
+  accrualDay: Int                      # Day of month for accrual
+  probationAccrualRate: Float          # Reduced rate during probation
+  
+  createdAt: DateTime!
+  updatedAt: DateTime!
+}
+
+type LeaveEntitlement {
+  id: ID!
+  leaveType: LeaveType!
+  annualEntitlement: Float!    # Days per year
+  probationEntitlement: Float  # Days during probation
+  maxConsecutiveDays: Int
+  blackoutPeriods: [DateRange!] # When leave cannot be taken
+}
+
+
+type LeaveRequest implements Node {
+  id: ID!
+  employee: Employee!
+  type: LeaveType!            # ANNUAL, SICK, MATERNITY, PATERNITY, UNPAID
+  category: LeaveCategory!    # PLANNED, EMERGENCY, MEDICAL
+  
+  # Dates
+  startDate: Date!
+  endDate: Date!
+  startPeriod: PeriodType!    # FULL_DAY, FIRST_HALF, SECOND_HALF
+  endPeriod: PeriodType!
+  totalDays: Float!
+  
+  # Details
+  reason: String!
+  contactDuringLeave: String  # Phone number
+  handoverNotes: String
+  
+  # Work coverage
+  coveringEmployee: Employee
+  
+  # Approval workflow
+  status: ApprovalStatus!     # PENDING, APPROVED, REJECTED, CANCELLED
+  approvalChain: [ApprovalStep!]
+  approvedBy: Employee
+  approvedAt: DateTime
+  rejectionReason: String
+  
+  # Documents
+  supportingDocuments: [Document!]
+  
+  # Tracking
+  createdAt: DateTime!
+  updatedAt: DateTime!
+}
+
+type LeaveBalance {
+  id: ID!
+  employee: Employee!
+  leaveType: LeaveType!
+  totalEarned: Float!
+  totalUsed: Float!
+  balance: Float!
+  fiscalYear: Int!
+  expiresAt: Date
+}
+
+# ========== ATTENDANCE & TIMESHEET ==========
+type Attendance implements Node {
+  id: ID!
+  employee: Employee!
+  date: Date!
+  
+  # Check in/out
+  checkIn: DateTime
+  checkOut: DateTime
+  breakStart: DateTime
+  breakEnd: DateTime
+  
+  # Calculated
+  totalHours: Float
+  regularHours: Float
+  overtimeHours: Float
+  breakHours: Float
+  
+  # Status
+  status: AttendanceStatus!   # PRESENT, ABSENT, HALF_DAY, HOLIDAY
+  attendanceType: AttendanceType! # REGULAR, REMOTE, ON_SITE, TRAVEL
+  isLate: Boolean!
+  isEarlyDeparture: Boolean!
+  
+  # Notes
+  notes: String
+  corrections: [AttendanceCorrection!]
+  
+  createdAt: DateTime!
+  updatedAt: DateTime!
+}
+
+type Timesheet implements Node {
+  id: ID!
+  employee: Employee!
+  weekStartDate: Date!
+  weekEndDate: Date!
+  
+  # Status
+  status: TimesheetStatus!    # DRAFT, SUBMITTED, APPROVED, REJECTED
+  submittedAt: DateTime
+  approvedBy: Employee
+  approvedAt: DateTime
+  
+  # Entries
+  entries: [TimeEntry!]!
+  
+  # Summary
+  totalHours: Float!
+  regularHours: Float!
+  overtimeHours: Float!
+  projectHours: [ProjectHours!]!  # Breakdown by project
+  
+  createdAt: DateTime!
+  updatedAt: DateTime!
+}
+
+type TimeEntry {
+  id: ID!
+  date: Date!
+  project: Project
+  task: Task
+  hours: Float!
+  activityType: ActivityType!  # DEVELOPMENT, MEETING, SUPPORT, TRAINING
+  description: String
+  isBillable: Boolean!
+}
+
+# ========== TICKET & APPROVAL SYSTEM ==========
+type Ticket implements Node {
+  id: ID!
+  ticketNumber: String!       # TKT-2024-001
+  title: String!
+  description: String
+  category: TicketCategory!   # IT, HR, FACILITIES, FINANCE
+  subcategory: String
+  priority: Priority!
+  severity: Severity!         # LOW, MEDIUM, HIGH, CRITICAL
+  
+  # People
+  requester: Employee!
+  assignee: Employee
+  department: Department
+  
+  # Status & Tracking
+  status: TicketStatus!       # OPEN, IN_PROGRESS, RESOLVED, CLOSED
+  dueDate: DateTime
+  slaBreached: Boolean!
+  firstResponseAt: DateTime
+  resolvedAt: DateTime
+  closedAt: DateTime
+  
+  # Communication
+  comments: [TicketComment!]
+  attachments: [Attachment!]
+  
+  # Related items
+  relatedTickets: [Ticket!]
+  relatedProjects: [Project!]
+  
+  createdAt: DateTime!
+  updatedAt: DateTime!
+}
+
+# ========== EVENT MANAGEMENT ==========
+type Event implements Node {
+  id: ID!
+  title: String!
+  description: String
+  type: EventType!            # MEETING, TRAINING, HOLIDAY, etc
+  category: EventCategory!    # BUSINESS, SOCIAL, MANDATORY, OPTIONAL
+  
+  # Timing
+  startDateTime: DateTime!
+  endDateTime: DateTime!
+  isAllDay: Boolean!
+  timezone: String!
+  recurrence: RecurrenceRule
+  
+  # Location
+  locationType: LocationType! # PHYSICAL, VIRTUAL, HYBRID
+  physicalAddress: String
+  virtualLink: String
+  meetingRoom: MeetingRoom
+  
+  # Organization
+  organizer: Employee!
+  department: Department
+  scope: EventScope!          # COMPANY, DEPARTMENT, TEAM, INDIVIDUAL
+  
+  # Participants
+  mandatoryFor: [Employee!]
+  optionalFor: [Employee!]
+  rsvps: [EventRSVP!]
+  
+  # Resources
+  agenda: String
+  materials: [EventMaterial!]
+  recordings: [Recording!]
+  
+  # Status
+  status: EventStatus!
+  cancellationReason: String
+  
+  createdAt: DateTime!
+  updatedAt: DateTime!
+}
+
+type EventRSVP {
+  id: ID!
+  employee: Employee!
+  status: RSVPStatus!         # ACCEPTED, DECLINED, TENTATIVE
+  respondedAt: DateTime
+  notes: String
+}
+
+# ========== NEW TYPES YOU NEED ==========
+
+# Department (more specific than OrgUnit)
+type Department implements Node {
+  id: ID!
+  code: String!
+  name: String!
+  description: String
+  head: Employee
+  parentDepartment: Department
+  subDepartments: [Department!]
+  employeeCount: Int!
+  budget: DepartmentBudget
+  createdAt: DateTime!
+  updatedAt: DateTime!
+}
+
+# Performance Management
+type PerformanceReview implements Node {
+  id: ID!
+  employee: Employee!
+  reviewer: Employee!
+  reviewPeriod: ReviewPeriod!  # QUARTERLY, HALF_YEARLY, ANNUAL
+  startDate: Date!
+  endDate: Date!
+  
+  # Ratings
+  overallRating: Float
+  ratings: [CompetencyRating!]
+  
+  # Goals
+  goals: [Goal!]
+  goalAchievementRate: Float
+  
+  # Feedback
+  strengths: [String!]
+  areasForImprovement: [String!]
+  employeeComments: String
+  reviewerComments: String
+  
+  # Status
+  status: ReviewStatus!
+  finalizedAt: DateTime
+  
+  createdAt: DateTime!
+  updatedAt: DateTime!
+}
+
+# Payroll & Compensation
+type Payroll implements Node {
+  id: ID!
+  employee: Employee!
+  period: PayrollPeriod!
+  basicSalary: Float!
+  allowances: [Allowance!]
+  deductions: [Deduction!]
+  bonuses: [Bonus!]
+  reimbursements: [Reimbursement!]
+  netSalary: Float!
+  paymentStatus: PaymentStatus!
+  paymentDate: Date
+  payslipUrl: String
+  createdAt: DateTime!
+  updatedAt: DateTime!
+}
+
+# Benefits
+type BenefitEnrollment implements Node {
+  id: ID!
+  employee: Employee!
+  benefit: Benefit!
+  coverage: BenefitCoverage!
+  premium: Float!
+  startDate: Date!
+  endDate: Date
+  dependents: [Dependent!]
+  documents: [Document!]
+  status: EnrollmentStatus!
+  createdAt: DateTime!
+  updatedAt: DateTime!
+}
+
+# Asset Management
+type Asset implements Node {
+  id: ID!
+  assetId: String!
+  name: String!
+  category: AssetCategory!  # LAPTOP, PHONE, VEHICLE, FURNITURE
+  serialNumber: String
+  purchaseDate: Date
+  purchaseCost: Float
+  assignedTo: Employee
+  assignmentDate: Date
+  returnDate: Date
+  condition: AssetCondition!
+  warrantyExpiry: Date
+  location: String
+  status: AssetStatus!
+  createdAt: DateTime!
+  updatedAt: DateTime!
+}
+
+# Training & Development
+type Training implements Node {
+  id: ID!
+  title: String!
+  description: String
+  type: TrainingType!        # TECHNICAL, SOFT_SKILLS, COMPLIANCE
+  provider: String
+  format: TrainingFormat!    # ONLINE, CLASSROOM, WORKSHOP
+  durationHours: Float
+  cost: Float
+  status: TrainingStatus!
+  startDate: Date
+  endDate: Date
+  participants: [TrainingParticipant!]
+  materials: [TrainingMaterial!]
+  feedback: TrainingFeedback
+  createdAt: DateTime!
+  updatedAt: DateTime!
+}
+
+# Survey & Feedback
+type Survey implements Node {
+  id: ID!
+  title: String!
+  description: String
+  type: SurveyType!          # EMPLOYEE_SATISFACTION, PULSE, EXIT
+  frequency: SurveyFrequency
+  questions: [SurveyQuestion!]
+  responses: [SurveyResponse!]
+  status: SurveyStatus!
+  startDate: Date!
+  endDate: Date!
+  anonymityLevel: AnonymityLevel!
+  createdAt: DateTime!
+  updatedAt: DateTime!
+}
+
+# Recruitment (Critical HR Gap)
+type JobOpening implements Node {
+  id: ID!
+  jobId: String!
+  title: String!
+  department: Department!
+  employmentType: EmploymentType!
+  experienceRequired: String
+  skills: [String!]
+  description: String
+  responsibilities: [String!]
+  requirements: [String!]
+  status: JobStatus!         # DRAFT, PUBLISHED, CLOSED, FILLED
+  openings: Int!
+  applicants: [Applicant!]
+  hiringManager: Employee
+  location: String
+  salaryRange: SalaryRange
+  postedDate: Date
+  closedDate: Date
+  createdAt: DateTime!
+  updatedAt: DateTime!
+}
+
+type Applicant implements Node {
+  id: ID!
+  job: JobOpening!
+  firstName: String!
+  lastName: String!
+  email: String!
+  phone: String!
+  resumeUrl: String
+  coverLetter: String
+  status: ApplicantStatus!
+  stage: RecruitmentStage!
+  interviews: [Interview!]
+  notes: [ApplicantNote!]
+  rating: Int
+  appliedAt: DateTime!
+  updatedAt: DateTime!
+}
+
+# ========== ENUMS ==========
+enum UserStatus { ACTIVE INACTIVE SUSPENDED TERMINATED }
+enum EmploymentType { FULL_TIME PART_TIME CONTRACTOR INTERN }
+enum EmploymentStatus { ACTIVE PROBATION RESIGNED TERMINATED RETIRED }
+enum WorkLocation { OFFICE REMOTE HYBRID CLIENT_SITE }
+enum LeaveType { ANNUAL SICK MATERNITY PATERNITY BEREAVEMENT UNPAID STUDY }
+enum LeaveCategory { PLANNED EMERGENCY MEDICAL PERSONAL }
+enum PeriodType { FULL_DAY FIRST_HALF SECOND_HALF }
+enum ApprovalStatus { DRAFT PENDING APPROVED REJECTED CANCELLED }
+enum AttendanceStatus { PRESENT ABSENT HALF_DAY HOLIDAY WEEKEND }
+enum TimesheetStatus { DRAFT SUBMITTED APPROVED REJECTED }
+enum TicketStatus { OPEN IN_PROGRESS RESOLVED CLOSED REOPENED }
+enum Priority { LOW MEDIUM HIGH CRITICAL }
+enum EventScope { COMPANY DEPARTMENT TEAM INDIVIDUAL }
+enum EventStatus { SCHEDULED ONGOING COMPLETED CANCELLED POSTPONED }
+enum RSVPStatus { ACCEPTED DECLINED TENTATIVE }
+# ... add more enums as needed

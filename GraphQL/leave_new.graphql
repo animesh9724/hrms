@@ -1,0 +1,1387 @@
+"""
+Custom scalars for type safety
+"""
+scalar Date
+scalar DateTime
+scalar Decimal
+scalar JSON
+scalar Upload
+
+"""
+Employment categories for policy assignment
+"""
+enum EmploymentCategory {
+  FULL_TIME
+  PART_TIME
+  CONTRACT
+  INTERN
+  FREELANCER
+}
+
+"""
+Work arrangement types
+"""
+enum WorkArrangement {
+  OFFICE
+  REMOTE
+  HYBRID
+  FLEXIBLE
+}
+
+"""
+Gender options for eligibility
+"""
+enum Gender {
+  MALE
+  FEMALE
+  OTHER
+  PREFER_NOT_TO_SAY
+}
+
+"""
+Leave request workflow statuses
+"""
+enum LeaveRequestStatus {
+  DRAFT
+  PENDING
+  APPROVED
+  REJECTED
+  CANCELLED
+}
+
+"""
+Approval status for workflow interfaces
+"""
+enum ApprovalStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  CANCELLED
+}
+
+"""
+Time periods for leave requests
+"""
+enum LeavePeriod {
+  MORNING
+  AFTERNOON
+  FULL_DAY
+}
+
+"""
+Accrual frequency for leave policies
+"""
+enum AccrualFrequency {
+  MONTHLY
+  QUARTERLY
+  YEARLY
+  DAILY
+  WEEKLY
+}
+
+"""
+Pro-rata calculation methods
+"""
+enum ProRataCalculation {
+  BASED_ON_HOURS
+  BASED_ON_DAYS
+  BASED_ON_MONTHS
+  BASED_ON_WORKING_DAYS
+}
+
+"""
+Document types for leave requests
+"""
+enum DocumentType {
+  MEDICAL_CERTIFICATE
+  MARRIAGE_PROOF
+  TRAVEL_TICKETS
+  OTHER
+}
+
+"""
+Adjustment reasons for balance changes
+"""
+enum AdjustmentReason {
+  MANUAL_CORRECTION
+  CARRY_FORWARD
+  LAPSE
+  SYSTEM_CORRECTION
+  POLICY_CHANGE
+  SERVICE_CREDIT
+}
+
+"""
+Balance grouping for reports
+"""
+enum BalanceGroupBy {
+  DEPARTMENT
+  EMPLOYMENT_CATEGORY
+  WORK_ARRANGEMENT
+  LOCATION
+  TEAM
+}
+
+"""
+Sorting options for leave requests
+"""
+enum LeaveRequestSortField {
+  START_DATE
+  END_DATE
+  APPLIED_AT
+  STATUS
+  EMPLOYEE_NAME
+}
+
+
+"""
+Relay Global Object Identification
+"""
+interface Node {
+  id: ID!
+}
+
+"""
+Unified approval workflow interface
+"""
+interface Approvable {
+  status: ApprovalStatus!
+  approvedBy: Actor
+  approvedAt: DateTime
+  rejectedBy: Actor
+  rejectedAt: DateTime
+  rejectionReason: String
+}
+
+"""
+Interface for user-owned resources
+"""
+interface Owned {
+  owner: User!
+}
+
+"""
+Interface for organizational resources
+"""
+interface Organizational {
+  organization: Organization!
+}
+
+"""
+Actor interface for approval workflows
+"""
+interface Actor {
+  id: ID!
+  name: String!
+  email: String!
+  avatarUrl: String
+}
+
+"""
+Organization from IAM (cached)
+"""
+type Organization implements Node {
+  id: ID!
+  name: String!
+  slug: String!
+  emailDomain: String!
+  code: String!
+  iamType: String!
+  isActive: Boolean!
+  createdAt: DateTime!
+  updatedAt: DateTime!
+  
+  # Relations
+  departments: DepartmentConnection!
+  employees: EmployeeConnection!
+  leaveTypes: LeaveTypeConnection!
+  leavePolicies: LeavePolicyConnection!
+}
+
+"""
+Department/Team from IAM (cached)
+"""
+type Department implements Node {
+  id: ID!
+  organization: Organization!
+  externalId: String!
+  name: String!
+  parent: Department
+  children: DepartmentConnection!
+  
+  # Computed
+  memberCount: Int!
+  
+  # Audit
+  createdAt: DateTime!
+  updatedAt: DateTime!
+}
+
+"""
+User from IAM (cached) - Authentication identity
+"""
+type User implements Node & Actor {
+  id: ID!
+  organization: Organization!
+  department: Department
+  
+  # IAM Identity
+  externalSub: String!
+  email: String!
+  fullName: String!
+  avatarUrl: String
+  
+  # Status
+  isActive: Boolean!
+  lastLogin: DateTime
+  
+  # Audit
+  createdAt: DateTime!
+  updatedAt: DateTime!
+  
+  # Business relations
+  employeeProfile: Employee
+}
+
+"""
+Employee - HRMS business entity
+"""
+type Employee implements Node & Actor {
+  id: ID!
+  user: User!
+  organization: Organization!
+  department: Department
+  
+  # HR Data
+  employeeId: String!
+  designation: String!
+  employmentCategory: EmploymentCategory!
+  workArrangement: WorkArrangement!
+  employmentDate: Date!
+  reportingManager: Employee
+  
+  # Computed
+  isOnProbation: Boolean!
+  serviceMonths: Int!
+  
+  # Audit
+  createdAt: DateTime!
+  updatedAt: DateTime!
+  
+  # Business relations
+  leaveRequests: LeaveRequestConnection!
+  leaveBalances: [LeaveBalance!]!
+  teamMembers: EmployeeConnection!
+}
+
+"""
+Leave Type - Master configuration
+"""
+type LeaveType implements Node & Organizational {
+  id: ID!
+  organization: Organization!
+  code: String!
+  name: String!
+  description: String
+  
+  # Eligibility rules
+  applicableCategories: [EmploymentCategory!]!
+  applicableWorkArrangements: [WorkArrangement!]!
+  applicableGenders: [Gender]
+  minServiceMonths: Int!
+  requiresMarriageProof: Boolean!
+  
+  # Usage rules
+  requiresApproval: Boolean!
+  requiresDocumentation: Boolean!
+  minNoticeDays: Int!
+  maxConsecutiveDays: Int
+  canSplit: Boolean!
+  
+  # UI/Display
+  isActive: Boolean!
+  displayOrder: Int!
+  color: String!
+  
+  # Audit
+  createdAt: DateTime!
+  updatedAt: DateTime!
+  
+  # Relations
+  policies: LeavePolicyConnection!
+  entitlements: LeaveEntitlementConnection!
+  leaveRequests: LeaveRequestConnection!
+}
+
+"""
+Leave Policy - Group of entitlements
+"""
+type LeavePolicy implements Node & Organizational {
+  id: ID!
+  organization: Organization!
+  name: String!
+  description: String
+  code: String!
+  
+  # Target audience
+  employmentCategory: EmploymentCategory!
+  workArrangement: WorkArrangement!
+  partTimeHours: Int
+  applicableGenders: [Gender]
+  
+  # Rules
+  probationPeriodMonths: Int!
+  leaveDuringProbation: Boolean!
+  accrualFrequency: AccrualFrequency!
+  accrualDayOfMonth: Int
+  canCarryForward: Boolean!
+  carryForwardLimitDays: Decimal
+  carryForwardExpiryMonths: Int
+  
+  # Computed
+  totalEntitlementDays: Decimal!
+  isActive: Boolean!
+  
+  # Audit
+  createdAt: DateTime!
+  updatedAt: DateTime!
+  
+  # Relations
+  entitlements: LeaveEntitlementConnection!
+  assignedEmployees: EmployeeConnection!
+}
+
+"""
+Leave Entitlement - Links policy to leave type with rules
+"""
+type LeaveEntitlement implements Node {
+  id: ID!
+  policy: LeavePolicy!
+  leaveType: LeaveType!
+  
+  # Entitlement rules
+  entitlementDays: Decimal!
+  proRataCalculation: ProRataCalculation!
+  proRataBaseHours: Int
+  maxBalanceCap: Decimal
+  minDaysPerRequest: Decimal!
+  maxDaysPerRequest: Decimal
+  requiresManagerApproval: Boolean!
+  autoApproveForDays: Decimal
+  
+  # Computed
+  isActive: Boolean!
+  
+  # Audit
+  createdAt: DateTime!
+  updatedAt: DateTime!
+}
+
+"""
+Leave Balance - Computed state for an employee's leave type
+"""
+type LeaveBalance implements Node {
+  id: ID!
+  employee: Employee!
+  leaveType: LeaveType!
+  
+  # Time period
+  fiscalYear: Int!
+  validFrom: Date!
+  validUntil: Date!
+  
+  # Balance breakdown
+  openingBalance: Decimal!
+  accruedYtd: Decimal!
+  usedYtd: Decimal!
+  adjustedYtd: Decimal!
+  currentBalance: Decimal!
+  
+  # Pro-rata
+  proRataFactor: Decimal!
+  effectiveEntitlement: Decimal!
+  
+  # Carry forward
+  willCarryForward: Boolean!
+  carryForwardAmount: Decimal
+  carryForwardExpiry: Date
+  
+  # Accrual tracking
+  lastAccrualDate: Date
+  nextAccrualDate: Date
+  
+  # Audit
+  createdAt: DateTime!
+  updatedAt: DateTime!
+  
+  # UI Helpers
+  isExpired: Boolean!
+  daysUntilExpiry: Int
+  utilizationPercentage: Float!
+  
+  # Relations
+  monthlyAccruals: [MonthlyAccrual!]!
+  leaveRequests: LeaveRequestConnection!
+}
+
+"""
+Monthly accrual record
+"""
+type MonthlyAccrual implements Node {
+  id: ID!
+  leaveBalance: LeaveBalance!
+  month: Date!
+  accrualDays: Decimal!
+  proRataApplied: Boolean!
+  notes: String
+  createdAt: DateTime!
+}
+
+"""
+Leave Request - Main workflow object
+"""
+type LeaveRequest implements Node & Approvable & Owned {
+  id: ID!
+  requestNumber: String!
+  
+  # Core details
+  employee: Employee!
+  leaveType: LeaveType!
+  startDate: Date!
+  endDate: Date!
+  startPeriod: LeavePeriod!
+  endPeriod: LeavePeriod!
+  totalDays: Decimal!
+  reason: String!
+  
+  # Status
+  status: LeaveRequestStatus!
+  isMedical: Boolean!
+  
+  # Timeline
+  appliedAt: DateTime!
+  updatedAt: DateTime!
+  cancelledAt: DateTime
+  
+  # Approvable interface
+  approvedBy: Actor
+  approvedAt: DateTime
+  rejectedBy: Actor
+  rejectedAt: DateTime
+  rejectionReason: String
+  
+  # Owned interface
+  owner: User!
+  
+  # Relations
+  documents: [LeaveDocument!]!
+  
+  # Business computed fields
+  conflictsWith: [Holiday!]!
+  availableBalanceAtRequest: Decimal!
+  appliedPolicy: LeavePolicy
+  
+  # UI Helpers
+  isEditable: Boolean!
+  isCancellable: Boolean!
+  workflowActions: [WorkflowAction!]!
+}
+
+"""
+Leave Document - Supporting documents
+"""
+type LeaveDocument implements Node {
+  id: ID!
+  leaveRequest: LeaveRequest!
+  documentType: DocumentType!
+  fileUrl: String!
+  fileName: String!
+  fileSize: Int!
+  mimeType: String!
+  uploadedBy: User!
+  uploadedAt: DateTime!
+}
+
+"""
+Holiday - Organization holiday
+"""
+type Holiday implements Node & Organizational {
+  id: ID!
+  organization: Organization!
+  date: Date!
+  name: String!
+  description: String
+  isRecurring: Boolean!
+  createdAt: DateTime!
+  updatedAt: DateTime!
+}
+
+"""
+Page info for Relay connections
+"""
+type PageInfo {
+  hasNextPage: Boolean!
+  hasPreviousPage: Boolean!
+  startCursor: String
+  endCursor: String
+}
+
+"""
+LeaveType connection
+"""
+type LeaveTypeConnection {
+  edges: [LeaveTypeEdge!]!
+  pageInfo: PageInfo!
+  totalCount: Int!
+}
+
+type LeaveTypeEdge {
+  node: LeaveType!
+  cursor: String!
+}
+
+"""
+LeavePolicy connection
+"""
+type LeavePolicyConnection {
+  edges: [LeavePolicyEdge!]!
+  pageInfo: PageInfo!
+  totalCount: Int!
+}
+
+type LeavePolicyEdge {
+  node: LeavePolicy!
+  cursor: String!
+}
+
+"""
+LeaveRequest connection
+"""
+type LeaveRequestConnection {
+  edges: [LeaveRequestEdge!]!
+  pageInfo: PageInfo!
+  totalCount: Int!
+}
+
+type LeaveRequestEdge {
+  node: LeaveRequest!
+  cursor: String!
+}
+
+"""
+Employee connection
+"""
+type EmployeeConnection {
+  edges: [EmployeeEdge!]!
+  pageInfo: PageInfo!
+  totalCount: Int!
+}
+
+type EmployeeEdge {
+  node: Employee!
+  cursor: String!
+}
+
+"""
+Department connection
+"""
+type DepartmentConnection {
+  edges: [DepartmentEdge!]!
+  pageInfo: PageInfo!
+  totalCount: Int!
+}
+
+type DepartmentEdge {
+  node: Department!
+  cursor: String!
+}
+
+
+"""
+Date range for filtering
+"""
+type DateRange {
+  start: Date!
+  end: Date!
+}
+
+"""
+Leave period range
+"""
+type LeavePeriodRange {
+  startDate: Date!
+  endDate: Date!
+  startPeriod: LeavePeriod!
+  endPeriod: LeavePeriod!
+}
+
+"""
+Balance snapshot at a point in time
+"""
+type BalanceSnapshot {
+  opening: Decimal!
+  accrued: Decimal!
+  used: Decimal!
+  current: Decimal!
+  asOf: DateTime!
+}
+
+"""
+Workflow action available to user
+"""
+type WorkflowAction {
+  action: String!
+  label: String!
+  allowed: Boolean!
+  reason: String
+}
+
+"""
+Team leave balances report
+"""
+type TeamLeaveBalancesReport {
+  team: Department!
+  balances: [EmployeeLeaveBalance!]!
+  summary: TeamBalanceSummary!
+  generatedAt: DateTime!
+}
+
+type EmployeeLeaveBalance {
+  employee: Employee!
+  leaveType: LeaveType!
+  balance: Decimal!
+  pendingRequests: Int!
+}
+
+type TeamBalanceSummary {
+  totalEmployees: Int!
+  totalBalance: Decimal!
+  averageBalance: Decimal!
+  lowBalanceCount: Int!
+}
+
+"""
+Leave usage report
+"""
+type LeaveUsageReport {
+  period: DateRange!
+  totalRequests: Int!
+  totalDays: Decimal!
+  byLeaveType: [LeaveTypeUsage!]!
+  byDepartment: [DepartmentUsage!]!
+  byStatus: [StatusCount!]!
+}
+
+type LeaveTypeUsage {
+  leaveType: LeaveType!
+  count: Int!
+  totalDays: Decimal!
+  percentage: Float!
+}
+
+type DepartmentUsage {
+  department: Department!
+  count: Int!
+  totalDays: Decimal!
+}
+
+type StatusCount {
+  status: LeaveRequestStatus!
+  count: Int!
+}
+
+"""
+Balance summary report
+"""
+type BalanceSummaryReport {
+  fiscalYear: Int!
+  groupBy: BalanceGroupBy!
+  groups: [BalanceGroup!]!
+  totalBalance: Decimal!
+  averageBalance: Decimal!
+  generatedAt: DateTime!
+}
+
+type BalanceGroup {
+  key: String!
+  label: String!
+  employeeCount: Int!
+  totalBalance: Decimal!
+  averageBalance: Decimal!
+}
+
+
+
+"""
+Date range input
+"""
+input DateRangeInput {
+  start: Date!
+  end: Date!
+}
+
+"""
+LeaveType create input
+"""
+input CreateLeaveTypeInput {
+  organizationId: ID!
+  code: String!
+  name: String!
+  description: String
+  
+  # Eligibility
+  applicableCategories: [EmploymentCategory!]!
+  applicableWorkArrangements: [WorkArrangement!]!
+  applicableGenders: [Gender]
+  minServiceMonths: Int = 0
+  requiresMarriageProof: Boolean = false
+  
+  # Usage
+  requiresApproval: Boolean = true
+  requiresDocumentation: Boolean = false
+  minNoticeDays: Int = 1
+  maxConsecutiveDays: Int
+  canSplit: Boolean = true
+  
+  # UI
+  isActive: Boolean = true
+  displayOrder: Int = 0
+  color: String = "#000000"
+}
+
+"""
+LeaveType update input
+"""
+input UpdateLeaveTypeInput {
+  id: ID!
+  patch: LeaveTypePatchInput!
+}
+
+input LeaveTypePatchInput {
+  name: String
+  description: String
+  applicableCategories: [EmploymentCategory!]
+  applicableWorkArrangements: [WorkArrangement!]
+  applicableGenders: [Gender]
+  minServiceMonths: Int
+  requiresMarriageProof: Boolean
+  requiresApproval: Boolean
+  requiresDocumentation: Boolean
+  minNoticeDays: Int
+  maxConsecutiveDays: Int
+  canSplit: Boolean
+  isActive: Boolean
+  displayOrder: Int
+  color: String
+}
+
+"""
+LeavePolicy create input
+"""
+input CreateLeavePolicyInput {
+  organizationId: ID!
+  name: String!
+  description: String
+  code: String!
+  
+  # Target
+  employmentCategory: EmploymentCategory!
+  workArrangement: WorkArrangement!
+  partTimeHours: Int
+  applicableGenders: [Gender]
+  
+  # Rules
+  probationPeriodMonths: Int = 3
+  leaveDuringProbation: Boolean = false
+  accrualFrequency: AccrualFrequency = MONTHLY
+  accrualDayOfMonth: Int = 1
+  canCarryForward: Boolean = false
+  carryForwardLimitDays: Decimal
+  carryForwardExpiryMonths: Int
+}
+
+"""
+Entitlement input for policy creation
+"""
+input EntitlementInput {
+  leaveTypeId: ID!
+  entitlementDays: Decimal!
+  proRataCalculation: ProRataCalculation = BASED_ON_HOURS
+  proRataBaseHours: Int = 40
+  maxBalanceCap: Decimal
+  minDaysPerRequest: Decimal = 0.5
+  maxDaysPerRequest: Decimal
+  requiresManagerApproval: Boolean = true
+  autoApproveForDays: Decimal
+}
+
+"""
+Set policy entitlements (replace all)
+"""
+input SetPolicyEntitlementsInput {
+  policyId: ID!
+  entitlements: [EntitlementInput!]!
+}
+
+"""
+Leave request create input
+"""
+input CreateLeaveRequestInput {
+  leaveTypeId: ID!
+  startDate: Date!
+  endDate: Date!
+  startPeriod: LeavePeriod!
+  endPeriod: LeavePeriod!
+  reason: String!
+  isMedical: Boolean = false
+  documents: [Upload!]
+}
+
+"""
+Balance adjustment input
+"""
+input BalanceAdjustmentInput {
+  employeeId: ID!
+  leaveTypeId: ID!
+  fiscalYear: Int!
+  adjustment: Decimal!
+  reason: AdjustmentReason!
+  notes: String
+  effectiveDate: Date!
+}
+
+"""
+Bulk balance adjustment
+"""
+input BulkAdjustLeaveBalancesInput {
+  adjustments: [BalanceAdjustmentInput!]!
+  reason: String!
+  effectiveDate: Date!
+}
+
+"""
+Leave request filter input
+"""
+input LeaveRequestFilterInput {
+  statuses: [LeaveRequestStatus!]
+  dateRange: DateRangeInput
+  employeeIds: [ID!]
+  leaveTypeIds: [ID!]
+  departmentIds: [ID!]
+  searchTerm: String
+}
+
+"""
+Sort input
+"""
+input SortInput {
+  field: LeaveRequestSortField!
+  direction: SortDirection = ASC
+}
+
+enum SortDirection {
+  ASC
+  DESC
+}
+
+"""
+Holiday create input
+"""
+input CreateHolidayInput {
+  organizationId: ID!
+  date: Date!
+  name: String!
+  description: String
+  isRecurring: Boolean = true
+}
+
+
+
+"""
+Base mutation payload
+"""
+type MutationPayload {
+  success: Boolean!
+  errors: [UserError!]
+}
+
+"""
+User error type
+"""
+type UserError {
+  message: String!
+  field: String
+  code: String!
+}
+
+"""
+Bulk operation error
+"""
+type BulkOperationError {
+  index: Int!
+  id: ID
+  message: String!
+  code: String!
+}
+
+"""
+LeaveType mutation payloads
+"""
+type CreateLeaveTypePayload {
+  leaveType: LeaveType
+  errors: [UserError!]
+}
+
+type UpdateLeaveTypePayload {
+  leaveType: LeaveType
+  errors: [UserError!]
+}
+
+type ArchiveLeaveTypePayload {
+  archivedId: ID!
+  errors: [UserError!]
+}
+
+"""
+LeavePolicy mutation payloads
+"""
+type CreateLeavePolicyPayload {
+  policy: LeavePolicy
+  errors: [UserError!]
+}
+
+type UpdateLeavePolicyPayload {
+  policy: LeavePolicy
+  errors: [UserError!]
+}
+
+type AssignEmployeesToPolicyPayload {
+  policy: LeavePolicy
+  assignedCount: Int!
+  errors: [BulkOperationError!]
+}
+
+"""
+Entitlement mutation payloads
+"""
+type SetPolicyEntitlementsPayload {
+  policy: LeavePolicy!
+  addedEntitlements: [LeaveEntitlement!]!
+  removedEntitlementIds: [ID!]!
+  errors: [BulkOperationError!]
+}
+
+"""
+LeaveRequest mutation payloads
+"""
+type CreateLeaveRequestPayload {
+  leaveRequest: LeaveRequest
+  errors: [UserError!]
+}
+
+type UpdateLeaveRequestPayload {
+  leaveRequest: LeaveRequest
+  errors: [UserError!]
+}
+
+type SubmitLeaveRequestPayload {
+  leaveRequest: LeaveRequest
+  errors: [UserError!]
+}
+
+type CancelLeaveRequestPayload {
+  leaveRequest: LeaveRequest
+  errors: [UserError!]
+}
+
+type ApproveLeaveRequestPayload {
+  leaveRequest: LeaveRequest
+  errors: [UserError!]
+}
+
+type RejectLeaveRequestPayload {
+  leaveRequest: LeaveRequest
+  errors: [UserError!]
+}
+
+"""
+Balance mutation payloads
+"""
+type AdjustLeaveBalancePayload {
+  leaveBalance: LeaveBalance!
+  previousBalance: Decimal!
+  adjustmentId: ID!
+  errors: [UserError!]
+}
+
+type BulkAdjustLeaveBalancesPayload {
+  adjustedCount: Int!
+  failedCount: Int!
+  adjustmentReport: AdjustmentReport!
+  errors: [BulkOperationError!]
+}
+
+type RecalculateLeaveBalancesPayload {
+  recalculatedCount: Int!
+  errors: [BulkOperationError!]
+}
+
+"""
+Adjustment report
+"""
+type AdjustmentReport {
+  totalAdjustments: Int!
+  totalDays: Decimal!
+  byReason: [AdjustmentReasonSummary!]!
+  byEmployee: [EmployeeAdjustmentSummary!]!
+}
+
+type AdjustmentReasonSummary {
+  reason: AdjustmentReason!
+  count: Int!
+  totalDays: Decimal!
+}
+
+type EmployeeAdjustmentSummary {
+  employee: Employee!
+  adjustments: Int!
+  totalDays: Decimal!
+}
+
+"""
+User view with permissions
+"""
+type UserView {
+  user: User!
+  employee: Employee
+  permissions: UserPermissions!
+  notifications: [Notification!]!
+}
+
+"""
+User permissions
+"""
+type UserPermissions {
+  canManageLeaveTypes: Boolean!
+  canManageLeavePolicies: Boolean!
+  canApproveLeave: Boolean!
+  canAdjustBalances: Boolean!
+  canViewAllRequests: Boolean!
+}
+
+type Query {
+  """
+  Relay Node interface
+  """
+  node(id: ID!): Node
+  
+  """
+  Current authenticated user context
+  """
+  viewer: UserView!
+  
+  """
+  Leave requests with filtering and pagination
+  """
+  leaveRequest(id: ID!): LeaveRequest
+  leaveRequests(
+    filter: LeaveRequestFilterInput
+    sort: SortInput
+    first: Int = 50
+    after: String
+  ): LeaveRequestConnection!
+  
+  """
+  Pending approvals for current user
+  """
+  pendingApprovals(
+    first: Int = 50
+    after: String
+  ): LeaveRequestConnection!
+  
+  """
+  Leave types for organization
+  """
+  leaveType(id: ID!): LeaveType
+  leaveTypes(
+    organizationId: ID!
+    isActive: Boolean = true
+    first: Int = 100
+    after: String
+  ): LeaveTypeConnection!
+  
+  """
+  Leave policies
+  """
+  leavePolicy(id: ID!): LeavePolicy
+  leavePolicies(
+    organizationId: ID!
+    isActive: Boolean = true
+    first: Int = 100
+    after: String
+  ): LeavePolicyConnection!
+  
+  """
+  Leave balances
+  """
+  leaveBalance(id: ID!): LeaveBalance
+  myLeaveBalances(fiscalYear: Int): [LeaveBalance!]!
+  employeeLeaveBalances(
+    employeeId: ID!
+    fiscalYear: Int
+    leaveTypeIds: [ID!]
+  ): [LeaveBalance!]!
+  
+  """
+  Team leave balances
+  """
+  teamLeaveBalances(
+    managerId: ID!
+    fiscalYear: Int!
+    leaveTypeId: ID
+  ): TeamLeaveBalancesReport!
+  
+  """
+  Holidays
+  """
+  holidays(
+    organizationId: ID!
+    year: Int
+    includeRecurring: Boolean = true
+  ): [Holiday!]!
+  
+  """
+  Search functionality
+  """
+  searchLeaveTypes(
+    organizationId: ID!
+    query: String
+    first: Int = 20
+    after: String
+  ): LeaveTypeConnection!
+  
+  """
+  Analytics and reports
+  """
+  leaveUsageReport(
+    startDate: Date!
+    endDate: Date!
+    departmentId: ID
+  ): LeaveUsageReport!
+  
+  leaveBalanceSummary(
+    organizationId: ID!
+    fiscalYear: Int!
+    groupBy: BalanceGroupBy!
+  ): BalanceSummaryReport!
+  
+  """
+  Validation queries for UI
+  """
+  validateLeaveRequest(input: CreateLeaveRequestInput!): ValidationResult!
+  checkLeaveAvailability(
+    employeeId: ID!
+    leaveTypeId: ID!
+    dateRange: DateRangeInput!
+  ): AvailabilityResult!
+}
+
+"""
+User view with permissions
+"""
+type UserView {
+  user: User!
+  employee: Employee
+  permissions: UserPermissions!
+  notifications: [Notification!]!
+}
+
+"""
+User permissions
+"""
+type UserPermissions {
+  canManageLeaveTypes: Boolean!
+  canManageLeavePolicies: Boolean!
+  canApproveLeave: Boolean!
+  canAdjustBalances: Boolean!
+  canViewAllRequests: Boolean!
+}
+
+"""
+Validation result
+"""
+type ValidationResult {
+  isValid: Boolean!
+  warnings: [ValidationWarning!]!
+  errors: [ValidationError!]!
+  suggestedDates: [Date!]
+}
+
+type ValidationWarning {
+  code: String!
+  message: String!
+  severity: ValidationSeverity!
+}
+
+enum ValidationSeverity {
+  WARNING
+  ERROR
+}
+
+"""
+Availability check result
+"""
+type AvailabilityResult {
+  isAvailable: Boolean!
+  availableDays: Decimal!
+  conflicts: [Conflict!]!
+  suggestedAlternatives: [DateRange!]
+}
+
+type Conflict {
+  type: ConflictType!
+  message: String!
+  date: Date!
+}
+
+enum ConflictType {
+  HOLIDAY
+  WEEKEND
+  BALANCE_INSUFFICIENT
+  OVERLAPPING_REQUEST
+  POLICY_RESTRICTION
+}
+
+
+type Mutation {
+  """
+  Leave Type mutations
+  """
+  createLeaveType(input: CreateLeaveTypeInput!): CreateLeaveTypePayload!
+  updateLeaveType(input: UpdateLeaveTypeInput!): UpdateLeaveTypePayload!
+  archiveLeaveType(id: ID!): ArchiveLeaveTypePayload!
+  
+  """
+  Leave Policy mutations
+  """
+  createLeavePolicy(input: CreateLeavePolicyInput!): CreateLeavePolicyPayload!
+  updateLeavePolicy(input: UpdateLeavePolicyInput!): UpdateLeavePolicyPayload!
+  assignEmployeesToPolicy(input: AssignEmployeesToPolicyInput!): AssignEmployeesToPolicyPayload!
+  
+  """
+  Entitlement mutations
+  """
+  setPolicyEntitlements(input: SetPolicyEntitlementsInput!): SetPolicyEntitlementsPayload!
+  
+  """
+  Leave Request mutations
+  """
+  createLeaveRequest(input: CreateLeaveRequestInput!): CreateLeaveRequestPayload!
+  updateLeaveRequest(input: UpdateLeaveRequestInput!): UpdateLeaveRequestPayload!
+  submitLeaveRequest(id: ID!): SubmitLeaveRequestPayload!
+  cancelLeaveRequest(id: ID!): CancelLeaveRequestPayload!
+  approveLeaveRequest(input: ApproveLeaveRequestInput!): ApproveLeaveRequestPayload!
+  rejectLeaveRequest(input: RejectLeaveRequestInput!): RejectLeaveRequestPayload!
+  
+  """
+  Balance mutations
+  """
+  adjustLeaveBalance(input: BalanceAdjustmentInput!): AdjustLeaveBalancePayload!
+  bulkAdjustLeaveBalances(input: BulkAdjustLeaveBalancesInput!): BulkAdjustLeaveBalancesPayload!
+  recalculateLeaveBalances(input: RecalculateLeaveBalancesInput!): RecalculateLeaveBalancesPayload!
+  
+  """
+  Holiday mutations
+  """
+  createHoliday(input: CreateHolidayInput!): CreateHolidayPayload!
+  updateHoliday(input: UpdateHolidayInput!): UpdateHolidayPayload!
+  deleteHoliday(id: ID!): DeleteHolidayPayload!
+  
+  """
+  Document mutations
+  """
+  uploadLeaveDocument(input: UploadLeaveDocumentInput!): UploadLeaveDocumentPayload!
+  deleteLeaveDocument(id: ID!): DeleteLeaveDocumentPayload!
+  
+  """
+  System mutations
+  """
+  processYearEndRollover(input: ProcessYearEndRolloverInput!): ProcessYearEndRolloverPayload!
+  triggerAccrualProcess(input: TriggerAccrualProcessInput!): TriggerAccrualProcessPayload!
+}
+
+"""
+Approve leave request input
+"""
+input ApproveLeaveRequestInput {
+  id: ID!
+  notes: String
+}
+
+"""
+Reject leave request input
+"""
+input RejectLeaveRequestInput {
+  id: ID!
+  reason: String!
+  notes: String
+}
+
+"""
+Assign employees to policy input
+"""
+input AssignEmployeesToPolicyInput {
+  policyId: ID!
+  employeeIds: [ID!]!
+  effectiveDate: Date!
+  proRataOptions: ProRataOptionsInput
+}
+
+input ProRataOptionsInput {
+  calculateProRata: Boolean = true
+  effectiveFrom: Date
+}
+
+"""
+Recalculate balances input
+"""
+input RecalculateLeaveBalancesInput {
+  employeeIds: [ID!]
+  fiscalYear: Int!
+  force: Boolean = false
+}
+
+"""
+Year-end processing input
+"""
+input ProcessYearEndRolloverInput {
+  organizationId: ID!
+  fromFiscalYear: Int!
+  toFiscalYear: Int!
+  options: RolloverOptionsInput!
+}
+
+input RolloverOptionsInput {
+  carryForwardEligibleOnly: Boolean = true
+  maximumCarryForwardDays: Decimal
+  notifyEmployees: Boolean = true
+}
+
+"""
+Upload document input
+"""
+input UploadLeaveDocumentInput {
+  leaveRequestId: ID!
+  documentType: DocumentType!
+  file: Upload!
+  description: String
+}
+
+"""
+Accrual process trigger input
+"""
+input TriggerAccrualProcessInput {
+  organizationId: ID!
+  month: Date!
+  dryRun: Boolean = false
+}
