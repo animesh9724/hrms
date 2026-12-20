@@ -5,7 +5,6 @@
 
 'use client';
 
-import { useState } from 'react';
 import { LeaveBalanceOverview } from '@/widgets/leave/leave-balance-overview';
 import { LeaveTable } from '@/widgets/leave/leave-table';
 import { Button } from '@/shared/ui/button';
@@ -21,37 +20,42 @@ import {
 } from '@/shared/ui/select';
 import { Plus, Calendar, CheckCircle, XCircle, Clock } from 'lucide-react';
 import { useMyLeave, LeaveFilters } from '../model/useMyLeave';
+import { LeaveListStoreProvider } from '../model/store';
 import { Leave } from '@/entities/leave/model/types';
 import { ApplyLeaveDialog, ApplyLeaveFormValues } from '@/features/leave/apply-leave';
 
 export function LeaveListPage() {
-  const { leaves, balances, stats, filters, setFilters, approvers, defaultApproverId } = useMyLeave();
-  const [activeTab, setActiveTab] = useState<'all' | 'pending' | 'approved' | 'past'>('pending');
-  const [dialogOpen, setDialogOpen] = useState(false);
-  const [editingLeave, setEditingLeave] = useState<Leave | undefined>(undefined);
+  return (
+    <LeaveListStoreProvider>
+      <LeaveListContent />
+    </LeaveListStoreProvider>
+  );
+}
 
-  // Filter leaves by tab
-  const getLeavesByTab = (tab: typeof activeTab) => {
-    switch (tab) {
-      case 'pending':
-        return leaves.filter((l) => l.status === 'PENDING');
-      case 'approved':
-        return leaves.filter((l) => l.status === 'APPROVED');
-      case 'past':
-        return leaves.filter((l) => 
-          l.status === 'REJECTED' || l.status === 'CANCELLED'
-        );
-      default:
-        return leaves;
-    }
-  };
+function LeaveListContent() {
+  const {
+    leaves,
+    balances,
+    stats,
+    filters,
+    setFilters,
+    approvers,
+    defaultApproverId,
+    activeTab,
+    setActiveTab,
+    getLeavesByTab,
+    isApplyDialogOpen,
+    editingLeave,
+    openApplyDialog,
+    openEditLeaveDialog,
+    closeLeaveDialog,
+    submitLeaveRequest,
+  } = useMyLeave();
 
   const handleViewLeave = (leave: Leave) => {
-    console.log('View leave:', leave);
     // If leave is pending, allow editing
     if (leave.status === 'PENDING') {
-      setEditingLeave(leave);
-      setDialogOpen(true);
+      openEditLeaveDialog(leave);
     } else {
       // TODO: Open view-only leave detail dialog
     }
@@ -60,32 +64,21 @@ export function LeaveListPage() {
   const handleRowClick = (leave: Leave) => {
     // Only allow editing for pending leaves
     if (leave.status === 'PENDING') {
-      setEditingLeave(leave);
-      setDialogOpen(true);
+      openEditLeaveDialog(leave);
     }
   };
 
   const handleApplyLeave = () => {
-    setEditingLeave(undefined);
-    setDialogOpen(true);
+    openApplyDialog();
   };
 
   const handleSubmitLeave = (data: ApplyLeaveFormValues & { approverModified: boolean }) => {
-    if (editingLeave) {
-      console.log('Update leave:', editingLeave.id, data);
-      // TODO: API call to update leave
-    } else {
-      console.log('Create leave:', data);
-      // TODO: API call to create leave
-    }
-    setDialogOpen(false);
-    setEditingLeave(undefined);
+    submitLeaveRequest(data);
   };
 
   const handleDialogClose = (open: boolean) => {
-    setDialogOpen(open);
     if (!open) {
-      setEditingLeave(undefined);
+      closeLeaveDialog();
     }
   };
 
@@ -256,11 +249,11 @@ export function LeaveListPage() {
 
       {/* Apply/Edit Leave Dialog */}
       <ApplyLeaveDialog
-        open={dialogOpen}
+        open={isApplyDialogOpen}
         onOpenChange={handleDialogClose}
         approvers={approvers}
         defaultApproverId={defaultApproverId}
-        editLeave={editingLeave}
+        editLeave={editingLeave ?? undefined}
         onSubmit={handleSubmitLeave}
       />
     </div>
