@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { DashboardLayout as Layout } from "@/widgets/layout";
+import { ReactQueryProvider } from "@/shared/providers/ReactQueryProvider";
 import { getPreferredRole, getHighestRole } from "@/features/role-switcher";
 import type { User } from "@/shared/lib/auth/types";
 
@@ -50,8 +51,10 @@ export default function DashboardLayout({
   };
 
   return (
-    <Layout user={user} onLogout={handleLogout} onRoleChange={handleRoleChange}>
-      {children}
-    </Layout>
+    <ReactQueryProvider>
+      <Layout user={user} onLogout={handleLogout} onRoleChange={handleRoleChange}>
+        {children}
+      </Layout>
+    </ReactQueryProvider>
   );
 }
