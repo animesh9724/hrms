@@ -1,14 +1,10 @@
 /**
  * Page: Dashboard Admin - Store types
- * Combined state assembled from slices
+ * Combined state assembled from slices.
+ * NOTE: dashboard data lives in React Query (source of truth);
+ * this store only holds UI state (selected week, etc.).
  */
 
-import type { MetricsSlice } from './slices/metricsSlice';
-import type { WorkloadSlice } from './slices/workloadSlice';
-import type { TrendsSlice } from './slices/trendsSlice';
 import type { UiSlice } from './slices/uiSlice';
 
-export type DashboardAdminState = MetricsSlice &
-  WorkloadSlice &
-  TrendsSlice &
-  UiSlice;
+export type DashboardAdminState = UiSlice;

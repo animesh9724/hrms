@@ -14,7 +14,8 @@ import {
   CheckCircle2,
   Clock,
   Activity,
-  BarChart3
+  BarChart3,
+  RefreshCw
 } from "lucide-react";
 import {
   BarChart,
@@ -30,7 +31,8 @@ import {
   Legend
 } from "recharts";
 import { chartConfig } from "../model/data";
-import { DashboardAdminStoreProvider, useDashboardAdminStore } from "../model/store";
+import { DashboardAdminStoreProvider } from "../model/store";
+import { useDashboardAdmin } from "../model/useDashboardAdmin";
 
 export function DashboardAdminPage() {
   return (
@@ -41,18 +43,23 @@ export function DashboardAdminPage() {
 }
 
 function DashboardAdminContent() {
-  const orgUnitStats = useDashboardAdminStore((s) => s.orgUnitStats);
-  const missingPunchStats = useDashboardAdminStore((s) => s.missingPunchStats);
-  const missingPunchEmployees = useDashboardAdminStore((s) => s.missingPunchEmployees);
-  const departmentBreakdown = useDashboardAdminStore((s) => s.departmentBreakdown);
-  const leaveWfhTrends = useDashboardAdminStore((s) => s.leaveWfhTrends);
-  const overtimeByWeek = useDashboardAdminStore((s) => s.overtimeByWeek);
-  const performanceTrends = useDashboardAdminStore((s) => s.performanceTrends);
-  const capacityMetrics = useDashboardAdminStore((s) => s.capacityMetrics);
-  const resourceHealthSummary = useDashboardAdminStore((s) => s.resourceHealthSummary);
-  const supervisorWorkload = useDashboardAdminStore((s) => s.supervisorWorkload);
-  const selectedWeek = useDashboardAdminStore((s) => s.selectedWeek);
-  const setSelectedWeek = useDashboardAdminStore((s) => s.setSelectedWeek);
+  const {
+    orgUnitStats,
+    missingPunchStats,
+    missingPunchEmployees,
+    departmentBreakdown,
+    leaveWfhTrends,
+    overtimeByWeek,
+    performanceTrends,
+    capacityMetrics,
+    resourceHealthSummary,
+    supervisorWorkload,
+    selectedWeek,
+    setSelectedWeek,
+    isFetching,
+    dataUpdatedAt,
+    refetchAll,
+  } = useDashboardAdmin();
 
   return (
     <div className="space-y-6">
@@ -61,9 +68,22 @@ function DashboardAdminContent() {
           <h1 className="text-2xl font-bold xl:text-3xl">Admin Dashboard</h1>
           <p className="mt-1 text-sm text-muted-foreground">Engineering Department Overview</p>
         </div>
-        <Badge variant="outline" className="w-fit shrink-0 text-sm">
-          Last updated: {new Date().toLocaleDateString()}
-        </Badge>
+        <div className="flex shrink-0 items-center gap-2 self-start sm:self-auto">
+          <Badge variant="outline" className="text-sm">
+            <RefreshCw className={`mr-1.5 h-3 w-3 ${isFetching ? "animate-spin" : ""}`} />
+            Live · updated{" "}
+            {dataUpdatedAt
+              ? new Date(dataUpdatedAt).toLocaleTimeString()
+              : "—"}
+          </Badge>
+          <button
+            type="button"
+            onClick={() => refetchAll()}
+            className="text-xs text-muted-foreground underline-offset-4 hover:underline"
+          >
+            Refresh now
+          </button>
+        </div>
       </div>
 
       {/* Key Metrics Cards */}
